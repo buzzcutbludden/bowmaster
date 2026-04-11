@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
+    <base href="https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@main/bowmasters/">
     <title>Bowmasters</title>
 
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
@@ -12,20 +13,11 @@
     <meta name="viewport" content="width=device-width, minimum-scale=1.0, maximum-scale=1.0, initial-scale=1.0, user-scalable=no, minimal-ui"/>
     <meta charset="utf-8"/>
 
-    <!-- Inline critical CSS to avoid base href issues -->
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        html, body { width: 100%; height: 100%; overflow: hidden; background: #1a1a2e; }
-        #game { width: 100%; height: 100%; position: relative; }
-        #game canvas { display: block; width: 100% !important; height: 100% !important; }
-    </style>
+    <link rel="stylesheet" type="text/css" href="style/index.css"/>
 
-    <!-- Localization Fix - Aggressive patching for embeds -->
+    <!-- Minimal localization fix - loads before game -->
     <script>
     (function() {
-        'use strict';
-        
-        // Comprehensive translation dictionary
         var TRANSLATIONS = {
             'ui.game.play': 'PLAY', 'ui.game.versus': 'VS', 'ui.game.online': 'ONLINE',
             'ui.game.tournament': 'TOURNAMENT', 'ui.game.settings': 'SETTINGS',
@@ -49,147 +41,44 @@
             'ui.game.nointernet': 'OFFLINE', 'ui.game.retrying': '...'
         };
 
-        // Helper to clean keys
         function translate(key) {
             if (typeof key !== 'string') return key;
             if (TRANSLATIONS[key]) return TRANSLATIONS[key];
-            // Convert ui.game.something to SOMETHING
             if (key.indexOf('ui.') === 0) {
-                var parts = key.split('.');
-                return parts[parts.length - 1].toUpperCase();
+                return key.split('.').pop().toUpperCase();
             }
             return key;
         }
 
-        // Patch 1: Canvas fillText (most important for games)
-        var originalFillText = CanvasRenderingContext2D.prototype.fillText;
-        CanvasRenderingContext2D.prototype.fillText = function(text, x, y, maxWidth) {
-            return originalFillText.call(this, translate(text), x, y, maxWidth);
-        };
-
-        // Patch 2: Canvas strokeText
-        var originalStrokeText = CanvasRenderingContext2D.prototype.strokeText;
-        CanvasRenderingContext2D.prototype.strokeText = function(text, x, y, maxWidth) {
-            return originalStrokeText.call(this, translate(text), x, y, maxWidth);
-        };
-
-        // Patch 3: Canvas measureText (some engines check width before drawing)
-        var originalMeasureText = CanvasRenderingContext2D.prototype.measureText;
-        CanvasRenderingContext2D.prototype.measureText = function(text) {
-            return originalMeasureText.call(this, translate(text));
-        };
-
-        // Patch 4: WebGL texture text (common in Phaser/Pixi)
-        if (window.WebGLRenderingContext || window.WebGL2RenderingContext) {
-            var glProto = (window.WebGL2RenderingContext || window.WebGLRenderingContext).prototype;
-            // Some engines use texSubImage2D for text atlases - hard to patch reliably
-        }
-
-        // Patch 5: DOM text methods
-        var originalCreateTextNode = document.createTextNode.bind(document);
-        document.createTextNode = function(data) {
-            return originalCreateTextNode(translate(data));
-        };
-
-        // Patch 6: innerText/textContent setters
-        var textProps = ['innerText', 'textContent', 'innerHTML'];
-        textProps.forEach(function(prop) {
-            var proto = Element.prototype;
-            var descriptor = Object.getOwnPropertyDescriptor(proto, prop);
-            if (!descriptor || !descriptor.set) return;
-            
-            Object.defineProperty(proto, prop, {
-                get: descriptor.get,
-                set: function(value) {
-                    if (typeof value === 'string' && value.indexOf('ui.') !== -1) {
-                        value = translate(value);
-                    }
-                    descriptor.set.call(this, value);
-                }
-            });
+        // Wait for game to load, then patch
+        window.addEventListener('load', function() {
+            // Patch Canvas text rendering
+            var ctx = CanvasRenderingContext2D.prototype;
+            var originalFillText = ctx.fillText;
+            ctx.fillText = function(text, x, y, maxWidth) {
+                return originalFillText.call(this, translate(text), x, y, maxWidth);
+            };
         });
 
-        // Patch 7: Create global i18n object that game might check
-        window.i18n = window.i18n || {};
-        window.i18n.getText = window.i18n.t = translate;
-        window.i18n.language = 'en';
-        
-        // Patch 8: ytgame stub with i18n
-        window.ytgame = window.ytgame || {};
-        window.ytgame.i18n = {
-            getText: translate,
-            getCurrentLanguage: function() { return 'en'; },
-            setLanguage: function() {}
-        };
-
-        // Patch 9: Phaser specific (if game uses Phaser)
-        window.Phaser = window.Phaser || {};
-        if (window.Phaser.Game) {
-            var OriginalGame = window.Phaser.Game;
-            window.Phaser.Game = function(config) {
-                if (config && config.scene) {
-                    // Patch scene text rendering
+        // Also patch ytgame if it loads
+        Object.defineProperty(window, 'ytgame', {
+            configurable: true,
+            set: function(val) {
+                if (val && val.i18n) {
+                    val.i18n.getText = translate;
                 }
-                return new OriginalGame(config);
-            };
-        }
-
-        // Patch 10: MutationObserver for dynamically added content
-        if (window.MutationObserver) {
-            var observer = new MutationObserver(function(mutations) {
-                mutations.forEach(function(mutation) {
-                    mutation.addedNodes.forEach(function(node) {
-                        if (node.nodeType === 3 && node.textContent) { // Text node
-                            if (node.textContent.indexOf('ui.') !== -1) {
-                                node.textContent = translate(node.textContent);
-                            }
-                        } else if (node.nodeType === 1) { // Element node
-                            // Check attributes that might contain text keys
-                            ['data-text', 'data-i18n', 'title', 'alt'].forEach(function(attr) {
-                                if (node.hasAttribute && node.hasAttribute(attr)) {
-                                    var val = node.getAttribute(attr);
-                                    if (val && val.indexOf('ui.') !== -1) {
-                                        node.setAttribute(attr, translate(val));
-                                    }
-                                }
-                            });
-                        }
-                    });
-                });
-            });
-            
-            if (document.body) {
-                observer.observe(document.body, { childList: true, subtree: true, characterData: true });
-            } else {
-                document.addEventListener('DOMContentLoaded', function() {
-                    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
-                });
+                Object.defineProperty(window, 'ytgame', { value: val, writable: true });
             }
-        }
-
-        // Debug
-        console.log('[i18n] Patches applied for embed mode');
+        });
     })();
     </script>
 
-    <!-- Load game resources with absolute URLs to avoid base href issues -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@main/bowmasters/style/index.css"/>
-    
-    <script src="https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@main/bowmasters/customytgame.js"></script>
-    <script src="https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@main/bowmasters/game.js"></script>
-    
-    <script>
-        window.addEventListener("load", function() {
-            if (window.runGame) {
-                window.runGame();
-            } else {
-                console.error('runGame not found');
-            }
-        });
-    </script>
+    <script src="customytgame.js"></script>
+    <script src="game.js"></script>
+    <script>window.addEventListener("load", () => window.runGame());</script>
 </head>
 
-<body>
+<body style="margin: 0; overflow: hidden; background: #000;">
     <div id="game"></div>
 </body>
 </html>
