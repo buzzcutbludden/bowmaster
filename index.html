@@ -17,9 +17,12 @@
     <link rel="stylesheet" type="text/css" href="style/index.css"/>
 
     <script>
+        // ── Guard: only run once, even if script is somehow executed twice ──────
+        if (!window.__localizationPatched) {
+        window.__localizationPatched = true;
+
         // ── Dictionary ──────────────────────────────────────────────────────────
         window._langFallbacks = {
-            // ui.game.*
             'ui.game.play':'PLAY','ui.game.versus':'VS','ui.game.online':'ONLINE',
             'ui.game.tournament':'TOURNAMENT','ui.game.settings':'SETTINGS',
             'ui.game.store':'STORE','ui.game.characters':'CHARACTERS','ui.game.weapons':'WEAPONS',
@@ -51,29 +54,23 @@
             'ui.game.owned':'OWNED','ui.game.select':'SELECT','ui.game.selected':'SELECTED',
             'ui.game.equip':'EQUIP','ui.game.error':'ERROR','ui.game.nointernet':'NO CONNECTION',
             'ui.game.retrying':'RETRYING...',
-            // ui.menu.*
             'ui.menu.play':'PLAY','ui.menu.settings':'SETTINGS','ui.menu.store':'STORE',
             'ui.menu.back':'BACK','ui.menu.quit':'QUIT','ui.menu.characters':'CHARACTERS',
             'ui.menu.weapons':'WEAPONS','ui.menu.tournament':'TOURNAMENT',
-            // ui.hud.*
             'ui.hud.wind':'WIND','ui.hud.power':'POWER','ui.hud.health':'HP',
             'ui.hud.turn':'TURN','ui.hud.score':'SCORE','ui.hud.time':'TIME',
-            // ui.popup.*
             'ui.popup.ok':'OK','ui.popup.cancel':'CANCEL','ui.popup.yes':'YES',
             'ui.popup.no':'NO','ui.popup.close':'CLOSE','ui.popup.retry':'RETRY',
             'ui.popup.continue':'CONTINUE','ui.popup.quit':'QUIT',
-            // microachievement.*
             'microachievement.firstBlood':'FIRST BLOOD','microachievement.headshot':'HEADSHOT',
             'microachievement.comboKill':'COMBO KILL','microachievement.perfect':'PERFECT',
             'microachievement.longShot':'LONG SHOT','microachievement.multiKill':'MULTI KILL',
-            // character.*
             'character.unlock':'UNLOCK','character.locked':'LOCKED','character.select':'SELECT',
-            // weapon.*
+            'character.name':'','character.description':'',
             'weapon.unlock':'UNLOCK','weapon.locked':'LOCKED','weapon.upgrade':'UPGRADE',
-            // tournament.*
+            'weapon.name':'','weapon.description':'',
             'tournament.start':'START','tournament.round':'ROUND','tournament.final':'FINAL',
             'tournament.winner':'WINNER','tournament.prize':'PRIZE',
-            // shop.*
             'shop.buy':'BUY','shop.coins':'COINS','shop.gems':'GEMS','shop.free':'FREE',
             'shop.owned':'OWNED','shop.unlock':'UNLOCK'
         };
@@ -81,26 +78,21 @@
         // ── Key resolver ────────────────────────────────────────────────────────
         function isLangKey(str) {
             if (typeof str !== 'string') return false;
-            // Matches things like "ui.game.foo", "microachievement.firstBlood", etc.
-            // Must contain a dot, be all lowercase/digits/dots, not a URL or version
-            return /^[a-z][a-z0-9]*(\.[a-z][a-z0-9A-Z]*)+$/.test(str) &&
-                   !str.startsWith('http') && !/^\d+\.\d+/.test(str);
+            // Dotted namespace key: "ui.game.foo", "microachievement.bar", etc.
+            return /^[a-z][a-z0-9]*(\.[a-zA-Z][a-zA-Z0-9]*)+$/.test(str) &&
+                   !str.startsWith('http') &&
+                   !/^\d/.test(str) &&
+                   str.length < 80;
         }
 
         function formatKey(segment) {
-            // camelCase → words, then uppercase: "firstBlood" → "FIRST BLOOD"
-            return segment
-                .replace(/([a-z])([A-Z])/g, '$1 $2')
-                .replace(/_/g, ' ')
-                .toUpperCase();
+            return segment.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toUpperCase();
         }
 
         function resolveLangKey(key) {
             if (!isLangKey(key)) return key;
-            if (window._langFallbacks[key]) return window._langFallbacks[key];
-            // Generic fallback: format the last segment
-            const parts = key.split('.');
-            return formatKey(parts[parts.length - 1]);
+            if (key in window._langFallbacks) return window._langFallbacks[key];
+            return formatKey(key.split('.').pop());
         }
 
         window.getText = window.getString = window.t = resolveLangKey;
@@ -111,58 +103,75 @@
                 if (!obj || obj.__i18nPatched) return;
                 obj.__i18nPatched = true;
                 if (!obj.i18n) obj.i18n = {};
-                const orig = obj.i18n.getText || function(k) { return k; };
+                var orig = obj.i18n.getText || function(k) { return k; };
                 obj.i18n.getText = function(key) {
-                    const result = orig(key);
+                    var result = orig(key);
                     return isLangKey(result) ? resolveLangKey(result) : result;
                 };
             }
             if (window.ytgame) patchYtgame(window.ytgame);
-            const desc = Object.getOwnPropertyDescriptor(window, 'ytgame');
+            var desc = Object.getOwnPropertyDescriptor(window, 'ytgame');
             if (!desc || desc.configurable) {
-                let _ytgame = window.ytgame;
+                var _ytgame = window.ytgame;
                 Object.defineProperty(window, 'ytgame', {
                     configurable: true,
-                    get() { return _ytgame; },
-                    set(val) { _ytgame = val; patchYtgame(val); }
+                    get: function() { return _ytgame; },
+                    set: function(val) { _ytgame = val; patchYtgame(val); }
                 });
             }
         } catch(e) { console.warn('ytgame patch skipped:', e); }
 
-        // ── Canvas patch (fillText + strokeText + measureText) ──────────────────
+        // ── Canvas patch — with infinite-recursion guard ─────────────────────
         try {
-            ['fillText','strokeText'].forEach(function(method) {
-                const orig = CanvasRenderingContext2D.prototype[method];
-                CanvasRenderingContext2D.prototype[method] = function(text, x, y, maxWidth) {
-                    const display = resolveLangKey(text);
+            // Store originals BEFORE any wrapping, keyed on the prototype
+            var _proto = CanvasRenderingContext2D.prototype;
+
+            if (!_proto.__fillTextOriginal) {
+                _proto.__fillTextOriginal = _proto.fillText;
+                _proto.fillText = function(text, x, y, maxWidth) {
+                    var display = resolveLangKey(text);
                     return maxWidth !== undefined
-                        ? orig.call(this, display, x, y, maxWidth)
-                        : orig.call(this, display, x, y);
+                        ? this.__fillTextOriginal(display, x, y, maxWidth)
+                        : this.__fillTextOriginal(display, x, y);
                 };
-            });
-            const origMeasure = CanvasRenderingContext2D.prototype.measureText;
-            CanvasRenderingContext2D.prototype.measureText = function(text) {
-                return origMeasure.call(this, resolveLangKey(text));
-            };
+            }
+
+            if (!_proto.__strokeTextOriginal) {
+                _proto.__strokeTextOriginal = _proto.strokeText;
+                _proto.strokeText = function(text, x, y, maxWidth) {
+                    var display = resolveLangKey(text);
+                    return maxWidth !== undefined
+                        ? this.__strokeTextOriginal(display, x, y, maxWidth)
+                        : this.__strokeTextOriginal(display, x, y);
+                };
+            }
+
+            if (!_proto.__measureTextOriginal) {
+                _proto.__measureTextOriginal = _proto.measureText;
+                _proto.measureText = function(text) {
+                    return this.__measureTextOriginal(resolveLangKey(text));
+                };
+            }
         } catch(e) { console.warn('Canvas patch skipped:', e); }
 
         // ── DOM observer ────────────────────────────────────────────────────────
         try {
             function fixTextNode(node) {
                 if (node.nodeType !== Node.TEXT_NODE) return;
-                if (isLangKey(node.textContent.trim())) {
+                var trimmed = node.textContent.trim();
+                if (isLangKey(trimmed)) {
                     node.textContent = node.textContent.replace(
-                        /[a-z][a-z0-9]*(\.[a-z][a-z0-9A-Z]*)+/g,
+                        /[a-z][a-z0-9]*(\.[a-zA-Z][a-zA-Z0-9]*)+/g,
                         function(m) { return isLangKey(m) ? resolveLangKey(m) : m; }
                     );
                 }
             }
             function fixSubtree(root) {
-                const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-                let node;
+                var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+                var node;
                 while ((node = walker.nextNode())) fixTextNode(node);
             }
-            const observer = new MutationObserver(function(mutations) {
+            var observer = new MutationObserver(function(mutations) {
                 mutations.forEach(function(m) {
                     if (m.type === 'characterData') fixTextNode(m.target);
                     m.addedNodes.forEach(function(n) {
@@ -176,37 +185,25 @@
             }
             document.body ? startObserver() : document.addEventListener('DOMContentLoaded', startObserver);
         } catch(e) { console.warn('DOM observer skipped:', e); }
+
+        } // end if (!window.__localizationPatched)
     </script>
 
     <script src="customytgame.js"></script>
     <script src="game.js"></script>
     <script>
         window.addEventListener("load", function() {
-            // runGame may be exported under a different name — try all known variants
-            if (typeof window.runGame === 'function') {
-                window.runGame();
-            } else if (typeof window.startGame === 'function') {
-                window.startGame();
-            } else if (typeof window.main === 'function') {
-                window.main();
-            } else {
-                // Last resort: find and call the first plausible entry point
-                var candidates = Object.keys(window).filter(function(k) {
-                    return /^(run|start|init|launch|begin)(game|app)?$/i.test(k) &&
-                           typeof window[k] === 'function';
-                });
-                if (candidates.length) {
-                    console.log('Calling fallback entry point:', candidates[0]);
-                    window[candidates[0]]();
-                } else {
-                    console.error('No game entry point found. Available functions:', 
-                        Object.keys(window).filter(k => typeof window[k] === 'function').join(', '));
-                }
-            }
+            if (typeof window.runGame === 'function') return window.runGame();
+            if (typeof window.startGame === 'function') return window.startGame();
+            if (typeof window.main === 'function') return window.main();
+            var candidates = Object.keys(window).filter(function(k) {
+                return /^(run|start|init|launch)(game|app)?$/i.test(k) && typeof window[k] === 'function';
+            });
+            if (candidates.length) { window[candidates[0]](); }
+            else { console.error('No entry point found. Functions:', Object.keys(window).filter(function(k){ return typeof window[k]==='function'; }).join(', ')); }
         });
     </script>
 </head>
-
 <body style="margin: 0; overflow: hidden; background: #000;">
     <div id="game"></div>
 </body>
