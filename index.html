@@ -1,13 +1,5 @@
 <!DOCTYPE html>
-
-
-<!-- Ultimate Game Stash file--> 
-<!-- For the regularly updating doc go to https://docs.google.com/document/d/1_FmH3BlSBQI7FGgAQL59-ZPe8eCxs35wel6JUyVaG8Q/ -->
-
-
-<!DOCTYPE html>
 <html>
-
 <head>
     <base href="https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@main/bowmasters/">
     <title>Bowmasters</title>
@@ -21,15 +13,147 @@
     <meta name="viewport" content="width=device-width, minimum-scale=1.0, maximum-scale=1.0, initial-scale=1.0, user-scalable=no, minimal-ui"/>
     <meta charset="utf-8"/>
 
-    <link rel="stylesheet" type="text/css" href="style/index.css" nonce="nDK4DWRLJoqf7mjw9cLs1g"/>
+    <link rel="stylesheet" type="text/css" href="style/index.css"/>
 
-    <script src="customytgame.js" nonce="nDK4DWRLJoqf7mjw9cLs1g"></script>
-<script src="game.js" nonce="nDK4DWRLJoqf7mjw9cLs1g"></script>
-<script nonce="nDK4DWRLJoqf7mjw9cLs1g">window.addEventListener("load", () => window.runGame());</script>
+    <!-- Localization Fix - Must load before game.js -->
+    <script>
+        // Comprehensive fallback dictionary for Bowmasters
+        window._langFallbacks = {
+            // Main Menu
+            'ui.game.play': 'PLAY',
+            'ui.game.versus': 'VS',
+            'ui.game.online': 'ONLINE',
+            'ui.game.tournament': 'TOURNAMENT',
+            'ui.game.settings': 'SETTINGS',
+            'ui.game.store': 'STORE',
+            'ui.game.characters': 'CHARACTERS',
+            'ui.game.weapons': 'WEAPONS',
+            
+            // Game States
+            'ui.game.win': 'VICTORY!',
+            'ui.game.lose': 'DEFEAT',
+            'ui.game.draw': 'DRAW',
+            'ui.game.paused': 'PAUSED',
+            'ui.game.loading': 'LOADING...',
+            'ui.game.fatality': 'FATALITY!',
+            
+            // HUD
+            'ui.game.power': 'POWER',
+            'ui.game.angle': 'ANGLE',
+            'ui.game.wind': 'WIND',
+            'ui.game.health': 'HP',
+            'ui.game.turn': 'TURN',
+            'ui.game.shots': 'SHOTS',
+            
+            // Players
+            'ui.game.player1': 'PLAYER 1',
+            'ui.game.player2': 'PLAYER 2',
+            'ui.game.computer': 'COMPUTER',
+            'ui.game.cpu': 'CPU',
+            'ui.game.you': 'YOU',
+            'ui.game.opponent': 'OPPONENT',
+            'ui.game.p1turn': 'PLAYER 1 TURN',
+            'ui.game.p2turn': 'PLAYER 2 TURN',
+            
+            // Controls
+            'ui.game.drag': 'DRAG TO AIM',
+            'ui.game.release': 'RELEASE TO SHOOT',
+            'ui.game.tap': 'TAP TO SHOOT',
+            'ui.game.cancel': 'CANCEL',
+            'ui.game.skip': 'SKIP',
+            'ui.game.retry': 'RETRY',
+            
+            // Navigation
+            'ui.game.back': 'BACK',
+            'ui.game.next': 'NEXT',
+            'ui.game.continue': 'CONTINUE',
+            'ui.game.restart': 'RESTART',
+            'ui.game.menu': 'MAIN MENU',
+            'ui.game.quit': 'QUIT',
+            'ui.game.resume': 'RESUME',
+            
+            // Results
+            'ui.game.winner': 'WINNER',
+            'ui.game.loser': 'LOSER',
+            'ui.game.reward': 'REWARD',
+            'ui.game.coins': 'COINS',
+            'ui.game.gems': 'GEMS',
+            'ui.game.exp': 'XP',
+            
+            // Errors
+            'ui.game.error': 'ERROR',
+            'ui.game.nointernet': 'NO CONNECTION',
+            'ui.game.retrying': 'RETRYING...'
+        };
+
+        // Override i18n system before game loads
+        (function() {
+            // Method 1: Patch ytgame API if it loads
+            Object.defineProperty(window, 'ytgame', {
+                get() { return window._ytgameProxy; },
+                set(val) {
+                    window._ytgameReal = val;
+                    if (val && val.i18n) {
+                        const originalGetText = val.i18n.getText || function(k){return k;};
+                        val.i18n.getText = function(key) {
+                            return window._langFallbacks[key] || originalGetText(key) || key.split('.').pop().toUpperCase();
+                        };
+                    }
+                    window._ytgameProxy = val;
+                }
+            });
+            window._ytgameProxy = window._ytgameProxy || {};
+
+            // Method 2: Create global i18n fallback
+            window.getText = window.getString = window.t = function(key) {
+                return window._langFallbacks[key] || (typeof key === 'string' ? key.split('.').pop().toUpperCase() : key);
+            };
+
+            // Method 3: DOM text interceptor for HTML-based UI
+            const observer = new MutationObserver(function(mutations) {
+                mutations.forEach(function(mutation) {
+                    if (mutation.type === 'childList') {
+                        mutation.addedNodes.forEach(function(node) {
+                            if (node.nodeType === 3 && node.textContent && node.textContent.includes('ui.game.')) {
+                                const key = node.textContent.trim();
+                                if (window._langFallbacks[key]) {
+                                    node.textContent = window._langFallbacks[key];
+                                } else {
+                                    node.textContent = key.split('.').pop().toUpperCase();
+                                }
+                            }
+                        });
+                    }
+                });
+            });
+            
+            // Start observing when DOM is ready
+            if (document.body) {
+                observer.observe(document.body, { childList: true, subtree: true });
+            } else {
+                document.addEventListener('DOMContentLoaded', function() {
+                    observer.observe(document.body, { childList: true, subtree: true });
+                });
+            }
+
+            // Method 4: Patch Canvas text rendering (for WebGL/Canvas games)
+            const originalFillText = CanvasRenderingContext2D.prototype.fillText;
+            CanvasRenderingContext2D.prototype.fillText = function(text, x, y, maxWidth) {
+                let displayText = text;
+                if (typeof text === 'string' && text.includes('ui.game.')) {
+                    displayText = window._langFallbacks[text] || text.split('.').pop().toUpperCase();
+                }
+                return originalFillText.call(this, displayText, x, y, maxWidth);
+            };
+        })();
+    </script>
+
+    <script src="customytgame.js"></script>
+    <script src="game.js"></script>
+    <script>window.addEventListener("load", () => window.runGame());</script>
 </head>
 
-
-<body>
+<body style="margin: 0; overflow: hidden; background: #000;">
     <div id="game"></div>
 </body>
 </html>
