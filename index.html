@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-eval' 'unsafe-inline' cdn.jsdelivr.net;">
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-eval' 'unsafe-inline' cdn.jsdelivr.net blob: data:;">
     <base href="https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@main/bowmasters/">
     <title>Bowmasters</title>
 
@@ -17,93 +17,109 @@
     <link rel="stylesheet" type="text/css" href="style/index.css"/>
 
     <script>
+        // ── Dictionary ──────────────────────────────────────────────────────────
         window._langFallbacks = {
-            // Main Menu
-            'ui.game.play': 'PLAY', 'ui.game.versus': 'VS', 'ui.game.online': 'ONLINE',
-            'ui.game.tournament': 'TOURNAMENT', 'ui.game.settings': 'SETTINGS',
-            'ui.game.store': 'STORE', 'ui.game.characters': 'CHARACTERS',
-            'ui.game.weapons': 'WEAPONS',
-            // Game States
-            'ui.game.win': 'VICTORY!', 'ui.game.lose': 'DEFEAT', 'ui.game.draw': 'DRAW',
-            'ui.game.paused': 'PAUSED', 'ui.game.loading': 'LOADING...',
-            'ui.game.fatality': 'FATALITY!', 'ui.game.ready': 'READY!',
-            'ui.game.go': 'GO!', 'ui.game.fight': 'FIGHT!',
-            // HUD
-            'ui.game.power': 'POWER', 'ui.game.angle': 'ANGLE', 'ui.game.wind': 'WIND',
-            'ui.game.health': 'HP', 'ui.game.turn': 'TURN', 'ui.game.shots': 'SHOTS',
-            'ui.game.score': 'SCORE', 'ui.game.level': 'LEVEL', 'ui.game.round': 'ROUND',
-            'ui.game.distance': 'DISTANCE', 'ui.game.time': 'TIME',
-            // Players
-            'ui.game.player1': 'PLAYER 1', 'ui.game.player2': 'PLAYER 2',
-            'ui.game.computer': 'COMPUTER', 'ui.game.cpu': 'CPU',
-            'ui.game.you': 'YOU', 'ui.game.opponent': 'OPPONENT',
-            'ui.game.p1turn': 'PLAYER 1 TURN', 'ui.game.p2turn': 'PLAYER 2 TURN',
-            'ui.game.yourturn': 'YOUR TURN', 'ui.game.enemyturn': 'ENEMY TURN',
-            // Controls
-            'ui.game.drag': 'DRAG TO AIM', 'ui.game.release': 'RELEASE TO SHOOT',
-            'ui.game.tap': 'TAP TO SHOOT', 'ui.game.cancel': 'CANCEL',
-            'ui.game.skip': 'SKIP', 'ui.game.retry': 'RETRY',
-            'ui.game.aim': 'AIM', 'ui.game.shoot': 'SHOOT', 'ui.game.hold': 'HOLD',
-            // Navigation
-            'ui.game.back': 'BACK', 'ui.game.next': 'NEXT', 'ui.game.continue': 'CONTINUE',
-            'ui.game.restart': 'RESTART', 'ui.game.menu': 'MAIN MENU',
-            'ui.game.quit': 'QUIT', 'ui.game.resume': 'RESUME',
-            'ui.game.ok': 'OK', 'ui.game.yes': 'YES', 'ui.game.no': 'NO',
-            'ui.game.close': 'CLOSE', 'ui.game.confirm': 'CONFIRM',
-            // Results
-            'ui.game.winner': 'WINNER', 'ui.game.loser': 'LOSER',
-            'ui.game.reward': 'REWARD', 'ui.game.coins': 'COINS',
-            'ui.game.gems': 'GEMS', 'ui.game.exp': 'XP',
-            'ui.game.bonus': 'BONUS', 'ui.game.perfect': 'PERFECT!',
-            'ui.game.headshot': 'HEADSHOT!', 'ui.game.miss': 'MISS!',
-            'ui.game.hit': 'HIT!', 'ui.game.critical': 'CRITICAL!',
-            // Shop/Upgrade
-            'ui.game.buy': 'BUY', 'ui.game.upgrade': 'UPGRADE',
-            'ui.game.unlock': 'UNLOCK', 'ui.game.locked': 'LOCKED',
-            'ui.game.free': 'FREE', 'ui.game.price': 'PRICE',
-            'ui.game.owned': 'OWNED', 'ui.game.select': 'SELECT',
-            'ui.game.selected': 'SELECTED', 'ui.game.equip': 'EQUIP',
-            // Errors
-            'ui.game.error': 'ERROR', 'ui.game.nointernet': 'NO CONNECTION',
-            'ui.game.retrying': 'RETRYING...',
-            // Menu namespaces (ui.menu.*)
-            'ui.menu.play': 'PLAY', 'ui.menu.settings': 'SETTINGS',
-            'ui.menu.store': 'STORE', 'ui.menu.back': 'BACK',
-            'ui.menu.quit': 'QUIT', 'ui.menu.characters': 'CHARACTERS',
-            'ui.menu.weapons': 'WEAPONS', 'ui.menu.tournament': 'TOURNAMENT',
-            // HUD namespaces (ui.hud.*)
-            'ui.hud.wind': 'WIND', 'ui.hud.power': 'POWER',
-            'ui.hud.health': 'HP', 'ui.hud.turn': 'TURN',
-            'ui.hud.score': 'SCORE', 'ui.hud.time': 'TIME',
-            // Popup namespaces (ui.popup.*)
-            'ui.popup.ok': 'OK', 'ui.popup.cancel': 'CANCEL',
-            'ui.popup.yes': 'YES', 'ui.popup.no': 'NO',
-            'ui.popup.close': 'CLOSE', 'ui.popup.retry': 'RETRY',
-            'ui.popup.continue': 'CONTINUE', 'ui.popup.quit': 'QUIT'
+            // ui.game.*
+            'ui.game.play':'PLAY','ui.game.versus':'VS','ui.game.online':'ONLINE',
+            'ui.game.tournament':'TOURNAMENT','ui.game.settings':'SETTINGS',
+            'ui.game.store':'STORE','ui.game.characters':'CHARACTERS','ui.game.weapons':'WEAPONS',
+            'ui.game.win':'VICTORY!','ui.game.lose':'DEFEAT','ui.game.draw':'DRAW',
+            'ui.game.paused':'PAUSED','ui.game.loading':'LOADING...','ui.game.fatality':'FATALITY!',
+            'ui.game.ready':'READY!','ui.game.go':'GO!','ui.game.fight':'FIGHT!',
+            'ui.game.power':'POWER','ui.game.angle':'ANGLE','ui.game.wind':'WIND',
+            'ui.game.health':'HP','ui.game.turn':'TURN','ui.game.shots':'SHOTS',
+            'ui.game.score':'SCORE','ui.game.level':'LEVEL','ui.game.round':'ROUND',
+            'ui.game.distance':'DISTANCE','ui.game.time':'TIME',
+            'ui.game.player1':'PLAYER 1','ui.game.player2':'PLAYER 2',
+            'ui.game.computer':'COMPUTER','ui.game.cpu':'CPU','ui.game.you':'YOU',
+            'ui.game.opponent':'OPPONENT','ui.game.p1turn':'PLAYER 1 TURN',
+            'ui.game.p2turn':'PLAYER 2 TURN','ui.game.yourturn':'YOUR TURN',
+            'ui.game.enemyturn':'ENEMY TURN',
+            'ui.game.drag':'DRAG TO AIM','ui.game.release':'RELEASE TO SHOOT',
+            'ui.game.tap':'TAP TO SHOOT','ui.game.cancel':'CANCEL','ui.game.skip':'SKIP',
+            'ui.game.retry':'RETRY','ui.game.aim':'AIM','ui.game.shoot':'SHOOT','ui.game.hold':'HOLD',
+            'ui.game.back':'BACK','ui.game.next':'NEXT','ui.game.continue':'CONTINUE',
+            'ui.game.restart':'RESTART','ui.game.menu':'MAIN MENU','ui.game.quit':'QUIT',
+            'ui.game.resume':'RESUME','ui.game.ok':'OK','ui.game.yes':'YES','ui.game.no':'NO',
+            'ui.game.close':'CLOSE','ui.game.confirm':'CONFIRM',
+            'ui.game.winner':'WINNER','ui.game.loser':'LOSER','ui.game.reward':'REWARD',
+            'ui.game.coins':'COINS','ui.game.gems':'GEMS','ui.game.exp':'XP',
+            'ui.game.bonus':'BONUS','ui.game.perfect':'PERFECT!','ui.game.headshot':'HEADSHOT!',
+            'ui.game.miss':'MISS!','ui.game.hit':'HIT!','ui.game.critical':'CRITICAL!',
+            'ui.game.buy':'BUY','ui.game.upgrade':'UPGRADE','ui.game.unlock':'UNLOCK',
+            'ui.game.locked':'LOCKED','ui.game.free':'FREE','ui.game.price':'PRICE',
+            'ui.game.owned':'OWNED','ui.game.select':'SELECT','ui.game.selected':'SELECTED',
+            'ui.game.equip':'EQUIP','ui.game.error':'ERROR','ui.game.nointernet':'NO CONNECTION',
+            'ui.game.retrying':'RETRYING...',
+            // ui.menu.*
+            'ui.menu.play':'PLAY','ui.menu.settings':'SETTINGS','ui.menu.store':'STORE',
+            'ui.menu.back':'BACK','ui.menu.quit':'QUIT','ui.menu.characters':'CHARACTERS',
+            'ui.menu.weapons':'WEAPONS','ui.menu.tournament':'TOURNAMENT',
+            // ui.hud.*
+            'ui.hud.wind':'WIND','ui.hud.power':'POWER','ui.hud.health':'HP',
+            'ui.hud.turn':'TURN','ui.hud.score':'SCORE','ui.hud.time':'TIME',
+            // ui.popup.*
+            'ui.popup.ok':'OK','ui.popup.cancel':'CANCEL','ui.popup.yes':'YES',
+            'ui.popup.no':'NO','ui.popup.close':'CLOSE','ui.popup.retry':'RETRY',
+            'ui.popup.continue':'CONTINUE','ui.popup.quit':'QUIT',
+            // microachievement.*
+            'microachievement.firstBlood':'FIRST BLOOD','microachievement.headshot':'HEADSHOT',
+            'microachievement.comboKill':'COMBO KILL','microachievement.perfect':'PERFECT',
+            'microachievement.longShot':'LONG SHOT','microachievement.multiKill':'MULTI KILL',
+            // character.*
+            'character.unlock':'UNLOCK','character.locked':'LOCKED','character.select':'SELECT',
+            // weapon.*
+            'weapon.unlock':'UNLOCK','weapon.locked':'LOCKED','weapon.upgrade':'UPGRADE',
+            // tournament.*
+            'tournament.start':'START','tournament.round':'ROUND','tournament.final':'FINAL',
+            'tournament.winner':'WINNER','tournament.prize':'PRIZE',
+            // shop.*
+            'shop.buy':'BUY','shop.coins':'COINS','shop.gems':'GEMS','shop.free':'FREE',
+            'shop.owned':'OWNED','shop.unlock':'UNLOCK'
         };
 
+        // ── Key resolver ────────────────────────────────────────────────────────
+        function isLangKey(str) {
+            if (typeof str !== 'string') return false;
+            // Matches things like "ui.game.foo", "microachievement.firstBlood", etc.
+            // Must contain a dot, be all lowercase/digits/dots, not a URL or version
+            return /^[a-z][a-z0-9]*(\.[a-z][a-z0-9A-Z]*)+$/.test(str) &&
+                   !str.startsWith('http') && !/^\d+\.\d+/.test(str);
+        }
+
+        function formatKey(segment) {
+            // camelCase → words, then uppercase: "firstBlood" → "FIRST BLOOD"
+            return segment
+                .replace(/([a-z])([A-Z])/g, '$1 $2')
+                .replace(/_/g, ' ')
+                .toUpperCase();
+        }
+
         function resolveLangKey(key) {
-            if (typeof key !== 'string' || !key.startsWith('ui.')) return key;
-            return window._langFallbacks[key] || key.split('.').pop().toUpperCase();
+            if (!isLangKey(key)) return key;
+            if (window._langFallbacks[key]) return window._langFallbacks[key];
+            // Generic fallback: format the last segment
+            const parts = key.split('.');
+            return formatKey(parts[parts.length - 1]);
         }
 
         window.getText = window.getString = window.t = resolveLangKey;
 
-        // ytgame patch
+        // ── ytgame patch ────────────────────────────────────────────────────────
         try {
             function patchYtgame(obj) {
                 if (!obj || obj.__i18nPatched) return;
                 obj.__i18nPatched = true;
                 if (!obj.i18n) obj.i18n = {};
-                const orig = obj.i18n.getText || function (k) { return k; };
-                obj.i18n.getText = function (key) {
+                const orig = obj.i18n.getText || function(k) { return k; };
+                obj.i18n.getText = function(key) {
                     const result = orig(key);
-                    return (typeof result === 'string' && result.startsWith('ui.')) ? resolveLangKey(result) : result;
+                    return isLangKey(result) ? resolveLangKey(result) : result;
                 };
             }
             if (window.ytgame) patchYtgame(window.ytgame);
-            const descriptor = Object.getOwnPropertyDescriptor(window, 'ytgame');
-            if (!descriptor || descriptor.configurable) {
+            const desc = Object.getOwnPropertyDescriptor(window, 'ytgame');
+            if (!desc || desc.configurable) {
                 let _ytgame = window.ytgame;
                 Object.defineProperty(window, 'ytgame', {
                     configurable: true,
@@ -113,35 +129,32 @@
             }
         } catch(e) { console.warn('ytgame patch skipped:', e); }
 
-        // Canvas patch — fillText, strokeText, AND measureText
+        // ── Canvas patch (fillText + strokeText + measureText) ──────────────────
         try {
-            function patchCanvasMethod(proto, method) {
-                const orig = proto[method];
-                proto[method] = function (text, x, y, maxWidth) {
+            ['fillText','strokeText'].forEach(function(method) {
+                const orig = CanvasRenderingContext2D.prototype[method];
+                CanvasRenderingContext2D.prototype[method] = function(text, x, y, maxWidth) {
                     const display = resolveLangKey(text);
                     return maxWidth !== undefined
                         ? orig.call(this, display, x, y, maxWidth)
                         : orig.call(this, display, x, y);
                 };
-            }
-            patchCanvasMethod(CanvasRenderingContext2D.prototype, 'fillText');
-            patchCanvasMethod(CanvasRenderingContext2D.prototype, 'strokeText');
-
-            // Patch measureText so layout calculations use the resolved string width
+            });
             const origMeasure = CanvasRenderingContext2D.prototype.measureText;
             CanvasRenderingContext2D.prototype.measureText = function(text) {
                 return origMeasure.call(this, resolveLangKey(text));
             };
         } catch(e) { console.warn('Canvas patch skipped:', e); }
 
-        // DOM observer
+        // ── DOM observer ────────────────────────────────────────────────────────
         try {
             function fixTextNode(node) {
-                if (node.nodeType === Node.TEXT_NODE) {
-                    const trimmed = node.textContent.trim();
-                    if (trimmed.startsWith('ui.')) {
-                        node.textContent = node.textContent.replace(/ui\.[a-z0-9_.]+/gi, resolveLangKey);
-                    }
+                if (node.nodeType !== Node.TEXT_NODE) return;
+                if (isLangKey(node.textContent.trim())) {
+                    node.textContent = node.textContent.replace(
+                        /[a-z][a-z0-9]*(\.[a-z][a-z0-9A-Z]*)+/g,
+                        function(m) { return isLangKey(m) ? resolveLangKey(m) : m; }
+                    );
                 }
             }
             function fixSubtree(root) {
@@ -149,14 +162,16 @@
                 let node;
                 while ((node = walker.nextNode())) fixTextNode(node);
             }
-            const observer = new MutationObserver(mutations => {
-                mutations.forEach(m => {
+            const observer = new MutationObserver(function(mutations) {
+                mutations.forEach(function(m) {
                     if (m.type === 'characterData') fixTextNode(m.target);
-                    m.addedNodes.forEach(n => n.nodeType === Node.TEXT_NODE ? fixTextNode(n) : fixSubtree(n));
+                    m.addedNodes.forEach(function(n) {
+                        n.nodeType === Node.TEXT_NODE ? fixTextNode(n) : fixSubtree(n);
+                    });
                 });
             });
             function startObserver() {
-                observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+                observer.observe(document.body, { childList:true, subtree:true, characterData:true });
                 fixSubtree(document.body);
             }
             document.body ? startObserver() : document.addEventListener('DOMContentLoaded', startObserver);
@@ -165,7 +180,31 @@
 
     <script src="customytgame.js"></script>
     <script src="game.js"></script>
-    <script>window.addEventListener("load", () => window.runGame());</script>
+    <script>
+        window.addEventListener("load", function() {
+            // runGame may be exported under a different name — try all known variants
+            if (typeof window.runGame === 'function') {
+                window.runGame();
+            } else if (typeof window.startGame === 'function') {
+                window.startGame();
+            } else if (typeof window.main === 'function') {
+                window.main();
+            } else {
+                // Last resort: find and call the first plausible entry point
+                var candidates = Object.keys(window).filter(function(k) {
+                    return /^(run|start|init|launch|begin)(game|app)?$/i.test(k) &&
+                           typeof window[k] === 'function';
+                });
+                if (candidates.length) {
+                    console.log('Calling fallback entry point:', candidates[0]);
+                    window[candidates[0]]();
+                } else {
+                    console.error('No game entry point found. Available functions:', 
+                        Object.keys(window).filter(k => typeof window[k] === 'function').join(', '));
+                }
+            }
+        });
+    </script>
 </head>
 
 <body style="margin: 0; overflow: hidden; background: #000;">
